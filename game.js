@@ -23,14 +23,14 @@ const kejadian = [
   { teks: "Lorong sepi. Tidak ada yang terjadi, tapi langkahmu terdengar aneh.", bobot: 20, koin: 1, relik: 0, visual: "kosong" },
   { teks: "Koin tersembunyi di retakan dinding.", bobot: 15, koin: 3, relik: 0, visual: "koin" },
   { teks: "Jebakan paku di lantai. Untung tidak kena.", bobot: 10, koin: 0, relik: 0, visual: "jebakan" },
-  { teks: "Kawanan tikus gua mengintai, lalu kabur sendiri.", bobot: 10, koin: 2, relik: 0, visual: "monster", warna: "#9a9aab" },
+  { teks: "Kawanan tikus gua mengintai, lalu kabur sendiri.", bobot: 10, koin: 2, relik: 0, visual: "tikus", warna: "#9a9aab" },
   { teks: "Kamp yang ditinggalkan. Ada sisa perbekalan.", bobot: 10, koin: 2, relik: 0, visual: "kosong" },
   { teks: "Peti terkunci berdiri di sudut ruangan.", bobot: 8, koin: 3, relik: 0, visual: "peti" },
   { teks: "Pedagang misterius menawarkan relik acak.", bobot: 5, koin: 0, relik: 1, visual: "peti" },
-  { teks: "Dari balik peti terdengar napas pelan.", bobot: 5, koin: 4, relik: 0, visual: "monster", warna: "#4b3d5c" },
+  { teks: "Dari balik peti terdengar napas pelan.", bobot: 5, koin: 4, relik: 0, visual: "bayangan", warna: "#4b3d5c" },
   { teks: "Jembatan rapuh berderit, tapi kalian lewat dengan selamat.", bobot: 5, koin: 2, relik: 0, visual: "jebakan" },
   { teks: "Catatan tua menceritakan dungeon ini dulunya sebuah kebun.", bobot: 4, koin: 1, relik: 0, visual: "kosong" },
-  { teks: "Golem tidur bangkit sebentar, lalu tidur lagi.", bobot: 3, koin: 5, relik: 0, visual: "monster", warna: "#8a7f6a", besar: true },
+  { teks: "Golem tidur bangkit sebentar, lalu tidur lagi.", bobot: 3, koin: 5, relik: 0, visual: "golem", warna: "#8a7f6a", besar: true },
   { teks: "Altar cahaya memulihkan semua tenaga timmu.", bobot: 2, koin: 0, relik: 0, visual: "altar" },
   { teks: "Teman mimpi lain menyapa dan meninggalkan pesan kecil.", bobot: 2, koin: 2, relik: 0, visual: "kabut" },
   { teks: "Ruang harta tersembunyi di balik tirai kabut.", bobot: 2, koin: 6, relik: 1, visual: "peti" },
@@ -323,16 +323,19 @@ function jurnalNodes(j) {
 
 // ---------- dungeon ----------
 
+// Monster dibuat dari bentuk CSS: lucu, dengan mata bercahaya dan senyum yang sedikit menyeramkan.
 function buatSprite(k) {
   const sp = document.createElement("div");
   sp.className = `sprite ${k.visual}${k.besar ? " besar" : ""}`;
   if (k.warna) sp.style.setProperty("--warna", k.warna);
-  if (k.visual === "monster" || k.visual === "kabut") {
+  if (["tikus", "bayangan", "golem", "kabut"].includes(k.visual)) {
     const kiri = document.createElement("span");
     kiri.className = "mata kiri";
     const kanan = document.createElement("span");
     kanan.className = "mata kanan";
-    sp.append(kiri, kanan);
+    const mulut = document.createElement("span");
+    mulut.className = "mulut";
+    sp.append(kiri, kanan, mulut);
   }
   return sp;
 }
@@ -354,6 +357,21 @@ function updateDungeon() {
   if (terlihat.length > dungeonTampil) {
     tampilkanKejadian(kejadian[terlihat[terlihat.length - 1].id]);
     dungeonTampil = terlihat.length;
+  }
+}
+
+// Kunang-kunang kecil yang melayang di dungeon. Dibuat sekali saat halaman dibuka.
+function buatKunang() {
+  const wadah = document.getElementById("kunang");
+  if (!wadah || wadah.childElementCount) return;
+  for (let i = 0; i < 9; i++) {
+    const k = document.createElement("span");
+    k.className = "kunang";
+    k.style.left = `${8 + Math.random() * 84}%`;
+    k.style.top = `${10 + Math.random() * 60}%`;
+    k.style.animationDelay = `${(Math.random() * 6).toFixed(2)}s`;
+    k.style.animationDuration = `${(6 + Math.random() * 4).toFixed(2)}s`;
+    wadah.append(k);
   }
 }
 
@@ -538,21 +556,29 @@ function renderHud() {
     const jam = jamTidur(ms);
     const ditemui = kejadianTerlihat(Math.min(ms, MAKS_MALAM_JAM * JAM_MS)).length;
 
-    el.hud.append(
-      paragraf(tahapTidur(jam), "tahap"),
-      paragraf(`Sudah tidur ${jam.toFixed(1)} jam · ${ditemui} dari ${MAKS_KEJADIAN} kejadian`, "kecil"),
-      bilahKemajuan(Math.min(100, (jam / TIDUR_PENUH_JAM) * 100))
-    );
+    const chips = document.createElement("div");
+    chips.className = "chips";
+    const tahap = document.createElement("span");
+    tahap.className = "chip tahap";
+    tahap.textContent = tahapTidur(jam);
+    const jamChip = document.createElement("span");
+    jamChip.className = "chip";
+    jamChip.textContent = `${jam.toFixed(1)} jam · ${ditemui}/${MAKS_KEJADIAN} kejadian`;
+    chips.append(tahap, jamChip);
 
-    const baris = document.createElement("div");
-    baris.className = "baris-tombol";
-    if (ms < JEDA_BATAL_MS) baris.append(buatTombol("Batalkan", batalkan, "sekunder", false));
-    baris.append(buatTombol("Sudah Bangun", sudahBangun, "utama", jam < MIN_BANGUN_JAM));
-    el.hud.append(baris);
+    el.hud.append(chips, bilahKemajuan(Math.min(100, (jam / TIDUR_PENUH_JAM) * 100)));
+
+    const aksi = document.createElement("div");
+    aksi.className = "aksi-dungeon";
+    if (ms < JEDA_BATAL_MS) aksi.append(buatTombol("Batalkan", batalkan, "sekunder", false));
+    aksi.append(buatTombol("Sudah Bangun", sudahBangun, "utama", jam < MIN_BANGUN_JAM));
+    el.hud.append(aksi);
 
     if (ms < JEDA_BATAL_MS) {
       const sisa = Math.ceil((JEDA_BATAL_MS - ms) / 1000);
       el.hud.append(paragraf(`Belum siap tidur? Batalkan selama ${sisa} detik.`, "kecil"));
+    } else if (jam < MIN_BANGUN_JAM) {
+      el.hud.append(paragraf(`Bangun aktif setelah ${MIN_BANGUN_JAM} jam tidur.`, "kecil"));
     }
     return;
   }
@@ -672,6 +698,7 @@ document.querySelectorAll("[data-aksi]").forEach((b) =>
 
 // ---------- mulai ----------
 
+buatKunang();
 pastikanJadwal();
 cekMalamOtomatis();
 render();

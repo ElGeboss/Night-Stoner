@@ -10,6 +10,8 @@
   --gultom: #d9a86c;
   --kertas: #f4ead6;
   --tinta: #3b2a22;
+  --font-judul: "Fraunces", Georgia, serif;
+  --font-teks: "Nunito", system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 
 * { box-sizing: border-box; }
@@ -20,7 +22,7 @@ body {
   margin: 0;
   background: #0c0819;
   color: var(--teks);
-  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-family: var(--font-teks);
 }
 
 /* dua layar: atas kamar, bawah panel setinggi keyboard */
@@ -281,7 +283,7 @@ button.sekunder { background: transparent; color: var(--teks); border-color: var
 
 .gelembung[hidden] { display: none; }
 .gelembung p { margin: 6px 0; line-height: 1.5; }
-.gelembung .nama { margin: 0; font-family: Georgia, serif; font-weight: 700; }
+.gelembung .nama { margin: 0; font-family: var(--font-judul); font-weight: 700; }
 .gelembung .kecil { color: #6b5843; font-size: 0.8rem; }
 
 /* HUD: status dan tombol di bagian bawah layar atas */
@@ -321,7 +323,7 @@ button.sekunder { background: transparent; color: var(--teks); border-color: var
 
 .baris-atas h1 {
   margin: 0;
-  font-family: Georgia, "Times New Roman", serif;
+  font-family: var(--font-judul);
   font-size: 1.2rem;
   color: var(--kuning);
 }
@@ -362,7 +364,7 @@ button.sekunder { background: transparent; color: var(--teks); border-color: var
 
 .judul {
   margin: 0 0 8px;
-  font-family: Georgia, serif;
+  font-family: var(--font-judul);
   font-size: 1.1rem;
 }
 
@@ -458,7 +460,7 @@ button.sekunder { background: transparent; color: var(--teks); border-color: var
 
 .lembar-kepala h2 {
   margin: 0;
-  font-family: Georgia, serif;
+  font-family: var(--font-judul);
   font-size: 1.1rem;
   color: var(--kuning);
 }
@@ -527,7 +529,7 @@ button.sekunder { background: transparent; color: var(--teks); border-color: var
   animation: muncul 0.5s ease both;
 }
 
-.jurnal .tanggal { margin: 0; font-family: Georgia, serif; font-size: 1.05rem; }
+.jurnal .tanggal { margin: 0; font-family: var(--font-judul); font-size: 1.05rem; }
 .jurnal .hari { margin: 2px 0 12px; font-size: 0.8rem; color: #6b5843; }
 .jurnal p { margin: 0 0 10px; line-height: 1.6; }
 .jurnal .pembuka { font-style: italic; }
@@ -558,14 +560,14 @@ button.sekunder { background: transparent; color: var(--teks); border-color: var
   .kamar::before, .kamar::after, .lampu { transition: none; }
 }
 
-/* ---------- v5: dungeon mimpi ---------- */
+/* ---------- v6: dungeon mimpi ---------- */
 
 .dungeon {
   position: absolute;
   inset: 0;
   display: none;
   overflow: hidden;
-  background: linear-gradient(180deg, #0f0a1f 0%, #1b1333 60%, #120d26 100%);
+  background: radial-gradient(ellipse at 50% 20%, #2e2452 0%, #161030 55%, #0c0819 100%);
 }
 
 .layar-atas[data-mode="dungeon"] .dungeon { display: block; }
@@ -573,21 +575,75 @@ button.sekunder { background: transparent; color: var(--teks); border-color: var
 
 .dungeon .dinding {
   position: absolute;
+  top: 0;
   left: 0;
   right: 0;
-  top: 0;
-  height: 56%;
-  background: repeating-linear-gradient(90deg, #2a2140 0 36px, #231b37 36px 38px);
+  bottom: 46%;
+  background:
+    radial-gradient(ellipse at 50% 35%, rgba(127, 227, 208, 0.14), transparent 60%),
+    repeating-linear-gradient(90deg, #2b2242 0 46px, #221a36 46px 52px);
 }
+
+.dungeon .pilar {
+  position: absolute;
+  top: 0;
+  bottom: 46%;
+  width: 26px;
+  background: linear-gradient(90deg, #15102a, #3a2f5c 50%, #15102a);
+}
+
+.dungeon .pilar.kiri { left: 22%; }
+.dungeon .pilar.kanan { right: 22%; }
 
 .dungeon .lantai {
   position: absolute;
   left: 0;
   right: 0;
   bottom: 0;
-  height: 44%;
-  background: linear-gradient(180deg, #2c2347, #17112c);
-  border-top: 2px solid rgba(127, 227, 208, 0.22);
+  height: 46%;
+  background:
+    repeating-linear-gradient(90deg, transparent 0 58px, rgba(127, 227, 208, 0.07) 58px 60px),
+    linear-gradient(180deg, #2a2145, #120d26);
+  border-top: 2px solid rgba(127, 227, 208, 0.25);
+}
+
+.kabut-lantai {
+  position: absolute;
+  left: -10%;
+  right: -10%;
+  bottom: 34%;
+  height: 72px;
+  background: radial-gradient(ellipse at center, rgba(127, 227, 208, 0.22), transparent 70%);
+  filter: blur(4px);
+  animation: kabut 7s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+
+@keyframes kabut {
+  from { transform: translateX(-6%); }
+  to { transform: translateX(6%); }
+}
+
+.kunang-wadah {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.kunang {
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #ffe27a;
+  box-shadow: 0 0 8px 2px rgba(255, 226, 122, 0.6);
+  animation: terbang 8s ease-in-out infinite;
+}
+
+@keyframes terbang {
+  0%, 100% { transform: translate(0, 0); opacity: 0.3; }
+  50% { transform: translate(14px, -18px); opacity: 0.9; }
 }
 
 .obor {
@@ -625,27 +681,144 @@ button.sekunder { background: transparent; color: var(--teks); border-color: var
   position: absolute;
   left: 0;
   right: 0;
-  top: 8%;
-  bottom: 46%;
+  top: 16%;
+  bottom: 44%;
 }
 
 .sprite {
   position: absolute;
   left: 50%;
   top: 50%;
-  width: 90px;
-  height: 90px;
+  width: 96px;
+  height: 96px;
   transform: translate(-50%, -50%);
-  animation: muncul-sprite 0.5s ease both, melayang 2.4s ease-in-out 0.5s infinite;
+  animation: muncul-sprite 0.5s ease both, melayang 2.6s ease-in-out 0.5s infinite;
 }
 
-.sprite.monster {
-  border-radius: 46% 46% 40% 40%;
-  background: var(--warna, #8a8aa0);
-  box-shadow: inset -10px -10px 0 rgba(0, 0, 0, 0.18);
+.sprite .mata {
+  position: absolute;
+  top: 32%;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 55%, #ffd166 0 30%, #1b1333 31% 42%, #f3eeff 43%);
+  box-shadow: 0 0 8px rgba(255, 209, 102, 0.5);
 }
 
-.sprite.monster.besar { width: 120px; height: 120px; }
+.sprite .mata.kiri { left: 24%; }
+.sprite .mata.kanan { right: 24%; }
+
+.sprite .mulut {
+  position: absolute;
+  left: 50%;
+  bottom: 22%;
+  width: 34%;
+  height: 12%;
+  transform: translateX(-50%);
+  background: #1b1333;
+  border-radius: 0 0 30px 30px;
+}
+
+.sprite .mulut::after {
+  content: "";
+  position: absolute;
+  left: 16%;
+  top: 0;
+  width: 14%;
+  height: 80%;
+  background: #f3eeff;
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+
+/* tikus gua: gelisah, dengan telinga dan ekor */
+.sprite.tikus {
+  width: 84px;
+  height: 66px;
+  border-radius: 50% 50% 46% 46%;
+  background: var(--warna, #9a9aab);
+  box-shadow: 0 0 0 4px #1b1333, inset -8px -8px 0 rgba(0, 0, 0, 0.2);
+  animation: muncul-sprite 0.5s ease both, gelisah 0.5s ease-in-out 0.5s infinite alternate;
+}
+
+.sprite.tikus::before {
+  content: "";
+  position: absolute;
+  left: 10%;
+  top: -12px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--warna, #9a9aab);
+  box-shadow: 0 0 0 4px #1b1333, inset -4px -4px 0 rgba(0, 0, 0, 0.2);
+}
+
+.sprite.tikus::after {
+  content: "";
+  position: absolute;
+  right: -26px;
+  bottom: 12px;
+  width: 36px;
+  height: 6px;
+  border-radius: 6px;
+  background: #c79fa8;
+  box-shadow: 0 0 0 2px #1b1333;
+  transform: rotate(-22deg);
+}
+
+@keyframes gelisah {
+  from { transform: translate(-50%, -50%) rotate(-3deg); }
+  to { transform: translate(-50%, -50%) rotate(3deg); }
+}
+
+/* golem tidur: besar, bernapas pelan, mata sayu */
+.sprite.golem {
+  width: 124px;
+  height: 116px;
+  border-radius: 18px 18px 24px 24px;
+  background: linear-gradient(160deg, #b0a488, #7a6f58);
+  box-shadow: 0 0 0 4px #1b1333, inset -12px -12px 0 rgba(0, 0, 0, 0.2);
+  animation: muncul-sprite 0.6s ease both, napas 3.2s ease-in-out 0.6s infinite;
+}
+
+.sprite.golem::before {
+  content: "";
+  position: absolute;
+  left: 18%;
+  top: 58%;
+  width: 34%;
+  height: 3px;
+  border-radius: 3px;
+  background: #4a4234;
+  transform: rotate(10deg);
+}
+
+.sprite.golem .mata {
+  top: 40%;
+  height: 10px;
+  border-radius: 0 0 12px 12px;
+  background: #1b1333;
+  box-shadow: none;
+}
+
+@keyframes napas {
+  0%, 100% { transform: translate(-50%, -50%) scale(1); }
+  50% { transform: translate(-50%, -50%) scale(1.04); }
+}
+
+/* napas dari peti: kabut bayangan yang mengambang */
+.sprite.bayangan {
+  width: 100px;
+  height: 100px;
+  border-radius: 50% 50% 40% 40% / 60% 60% 30% 30%;
+  background: radial-gradient(circle at 50% 40%, #5b4a7a, #2b2044 70%);
+  box-shadow: 0 0 22px rgba(127, 227, 208, 0.25), 0 0 0 3px #1b1333;
+  animation: muncul-sprite 0.6s ease both, goyang 2.8s ease-in-out 0.6s infinite;
+}
+
+@keyframes goyang {
+  0%, 100% { transform: translate(-50%, -50%) translateY(0) skewX(-3deg); }
+  50% { transform: translate(-50%, -50%) translateY(-8px) skewX(3deg); }
+}
 
 .sprite.kabut {
   width: 110px;
@@ -654,18 +827,13 @@ button.sekunder { background: transparent; color: var(--teks); border-color: var
   background: radial-gradient(circle, rgba(127, 227, 208, 0.85), rgba(127, 227, 208, 0) 70%);
 }
 
-.sprite .mata {
-  position: absolute;
-  top: 34%;
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  background: #fff;
-  box-shadow: inset -4px -4px 0 #1b1333;
+.sprite.kabut .mata {
+  width: 14px;
+  height: 14px;
+  top: 40%;
+  background: radial-gradient(circle at 50% 55%, #1b1333 0 40%, #7fe3d0 41% 70%, #f3eeff 71%);
+  box-shadow: 0 0 8px rgba(127, 227, 208, 0.6);
 }
-
-.sprite .mata.kiri { left: 26%; }
-.sprite .mata.kanan { right: 26%; }
 
 .sprite.koin {
   width: 40px;
@@ -717,20 +885,32 @@ button.sekunder { background: transparent; color: var(--teks); border-color: var
   50% { filter: brightness(1.35); }
 }
 
-/* tim pahlawan yang berjalan di dungeon */
+/* tim pahlawan: punya wajah dan bayangan di lantai */
 .tim {
   position: absolute;
   left: 0;
   right: 0;
-  bottom: 50%;
+  bottom: 40%;
   height: 0;
+}
+
+.tim::after {
+  content: "";
+  position: absolute;
+  left: 22%;
+  right: 22%;
+  bottom: -6px;
+  height: 8px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.35);
+  filter: blur(2px);
 }
 
 .pahlawan {
   position: absolute;
   bottom: 0;
-  width: 26px;
-  height: 44px;
+  width: 30px;
+  height: 50px;
   animation: jalan 0.6s ease-in-out infinite alternate;
 }
 
@@ -739,50 +919,59 @@ button.sekunder { background: transparent; color: var(--teks); border-color: var
   position: absolute;
   left: 50%;
   top: 0;
-  width: 16px;
-  height: 16px;
+  width: 18px;
+  height: 18px;
   transform: translateX(-50%);
   border-radius: 50%;
-  background: #f1c9a0;
+  background:
+    radial-gradient(circle at 35% 48%, #1b1333 0 1.6px, transparent 2.2px),
+    radial-gradient(circle at 65% 48%, #1b1333 0 1.6px, transparent 2.2px),
+    #f1c9a0;
 }
 
 .pahlawan::after {
   content: "";
   position: absolute;
   left: 50%;
-  top: 16px;
-  width: 24px;
-  height: 28px;
+  top: 17px;
+  width: 26px;
+  height: 30px;
   transform: translateX(-50%);
-  border-radius: 8px 8px 4px 4px;
+  border-radius: 9px 9px 5px 5px;
   background: var(--baju);
+  box-shadow: inset -4px 0 0 rgba(0, 0, 0, 0.12);
 }
 
-.pahlawan.p1 { left: 34%; --baju: #7fe3d0; animation-delay: 0s; }
+.pahlawan.p1 { left: 33%; --baju: #7fe3d0; animation-delay: 0s; }
 .pahlawan.p2 { left: 46%; --baju: #ffd166; animation-delay: 0.2s; }
-.pahlawan.p3 { left: 58%; --baju: #c9a0ff; animation-delay: 0.4s; }
+.pahlawan.p3 { left: 59%; --baju: #c9a0ff; animation-delay: 0.4s; }
 
 @keyframes jalan {
   from { transform: translateY(0); }
   to { transform: translateY(-3px); }
 }
 
+/* narasi kejadian di bagian atas dungeon */
 .caption {
   position: absolute;
-  left: 14px;
-  right: 14px;
-  top: 52%;
+  top: 3%;
+  left: 14%;
+  right: 14%;
   margin: 0;
-  text-align: center;
-  font-family: Georgia, serif;
+  padding: 8px 14px;
+  border-radius: 14px;
+  background: rgba(18, 13, 38, 0.72);
+  border: 1px solid rgba(127, 227, 208, 0.25);
+  font-family: var(--font-judul);
   font-style: italic;
-  font-size: 0.95rem;
-  line-height: 1.45;
+  font-size: 0.92rem;
+  line-height: 1.4;
+  text-align: center;
   color: var(--teks);
-  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.7);
   z-index: 3;
 }
 
+.caption:empty { display: none; }
 .caption.masuk { animation: naik-pelan 0.5s ease both; }
 
 @keyframes naik-pelan {
@@ -790,8 +979,65 @@ button.sekunder { background: transparent; color: var(--teks); border-color: var
   to { opacity: 1; transform: none; }
 }
 
+/* HUD di dungeon: transparan di bawah, tombol besar di tengah */
+.layar-atas[data-mode="dungeon"] .hud {
+  top: auto;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 28px 16px 16px;
+  border: 0;
+  border-radius: 0;
+  background: linear-gradient(180deg, rgba(12, 8, 25, 0), rgba(12, 8, 25, 0.94) 38%);
+}
+
+.layar-atas[data-mode="dungeon"] .bilah {
+  margin: 0 0 12px;
+  height: 6px;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.chip {
+  padding: 4px 10px;
+  border-radius: 99px;
+  font-size: 0.78rem;
+  background: rgba(42, 31, 79, 0.85);
+  border: 1px solid rgba(127, 227, 208, 0.3);
+  color: var(--teks);
+}
+
+.chip.tahap { color: var(--kuning); }
+
+.aksi-dungeon {
+  display: flex;
+  gap: 10px;
+}
+
+.aksi-dungeon .utama {
+  min-height: 52px;
+  font-size: 1rem;
+}
+
+.aksi-dungeon .sekunder {
+  flex: 0 0 auto;
+  min-height: 52px;
+  padding: 12px 14px;
+  font-size: 0.9rem;
+}
+
+.layar-atas[data-mode="dungeon"] .hud .kecil {
+  margin: 8px 0 0;
+  font-size: 0.8rem;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .sprite, .sprite.koin, .sprite.altar, .pahlawan, .obor::before, .caption.masuk {
+  .sprite, .pahlawan, .obor::before, .kabut-lantai, .kunang, .caption.masuk {
     animation: none;
   }
 }
