@@ -1,4 +1,4 @@
-// Night Stoner: Dream Dungeon - prototipe v4 (layout dua layar)
+// Night Stoner: Dream Dungeon - prototipe v5 (dungeon mimpi)
 // Mode uji: tambahkan ?uji di alamat. Dalam mode ini 1 menit dianggap 1 jam.
 
 const UJI = new URLSearchParams(location.search).has("uji");
@@ -6,6 +6,9 @@ const JAM_MS = UJI ? 60 * 1000 : 60 * 60 * 1000;
 const MIN_BANGUN_JAM = 4;
 const TIDUR_PENUH_JAM = 6;
 const MAKS_MALAM_JAM = 12;
+const MAKS_KEJADIAN = 10;
+const MENIT_KEJADIAN = 45;
+const MENIT_KEJADIAN_TEH = 40;
 const JEDA_BATAL_MS = 2 * 60 * 1000;
 const PELUANG_DREAM_MEADOW = 0.3;
 const PELUANG_DREAM_LILIN = 0.4;
@@ -15,28 +18,28 @@ const GAMBAR_GULTOM = {
   tidur: "assets/gultom-tidur.png",
 };
 
-// Bobot total 102. Nanti pindah ke server bersama logika malam.
+// Bobot total 102. "visual" menentukan bentuk di dungeon. Nanti pindah ke server.
 const kejadian = [
-  { teks: "Lorong sepi. Tidak ada yang terjadi, tapi langkahmu terdengar aneh.", bobot: 20, koin: 1, relik: 0 },
-  { teks: "Koin tersembunyi di retakan dinding.", bobot: 15, koin: 3, relik: 0 },
-  { teks: "Jebakan paku di lantai. Untung tidak kena.", bobot: 10, koin: 0, relik: 0 },
-  { teks: "Kawanan tikus gua mengintai, lalu kabur sendiri.", bobot: 10, koin: 2, relik: 0 },
-  { teks: "Kamp yang ditinggalkan. Ada sisa perbekalan.", bobot: 10, koin: 2, relik: 0 },
-  { teks: "Peti terkunci berdiri di sudut ruangan.", bobot: 8, koin: 3, relik: 0 },
-  { teks: "Pedagang misterius menawarkan relik acak.", bobot: 5, koin: 0, relik: 1 },
-  { teks: "Dari balik peti terdengar napas pelan.", bobot: 5, koin: 4, relik: 0 },
-  { teks: "Jembatan rapuh berderit, tapi kalian lewat dengan selamat.", bobot: 5, koin: 2, relik: 0 },
-  { teks: "Catatan tua menceritakan dungeon ini dulunya sebuah kebun.", bobot: 4, koin: 1, relik: 0 },
-  { teks: "Golem tidur bangkit sebentar, lalu tidur lagi.", bobot: 3, koin: 5, relik: 0 },
-  { teks: "Altar cahaya memulihkan semua tenaga timmu.", bobot: 2, koin: 0, relik: 0 },
-  { teks: "Teman mimpi lain menyapa dan meninggalkan pesan kecil.", bobot: 2, koin: 2, relik: 0 },
-  { teks: "Ruang harta tersembunyi di balik tirai kabut.", bobot: 2, koin: 6, relik: 1 },
-  { teks: "Pahlawanmu melihat dirinya sendiri menari di bawah bulan.", bobot: 1, koin: 3, relik: 0 },
+  { teks: "Lorong sepi. Tidak ada yang terjadi, tapi langkahmu terdengar aneh.", bobot: 20, koin: 1, relik: 0, visual: "kosong" },
+  { teks: "Koin tersembunyi di retakan dinding.", bobot: 15, koin: 3, relik: 0, visual: "koin" },
+  { teks: "Jebakan paku di lantai. Untung tidak kena.", bobot: 10, koin: 0, relik: 0, visual: "jebakan" },
+  { teks: "Kawanan tikus gua mengintai, lalu kabur sendiri.", bobot: 10, koin: 2, relik: 0, visual: "monster", warna: "#9a9aab" },
+  { teks: "Kamp yang ditinggalkan. Ada sisa perbekalan.", bobot: 10, koin: 2, relik: 0, visual: "kosong" },
+  { teks: "Peti terkunci berdiri di sudut ruangan.", bobot: 8, koin: 3, relik: 0, visual: "peti" },
+  { teks: "Pedagang misterius menawarkan relik acak.", bobot: 5, koin: 0, relik: 1, visual: "peti" },
+  { teks: "Dari balik peti terdengar napas pelan.", bobot: 5, koin: 4, relik: 0, visual: "monster", warna: "#4b3d5c" },
+  { teks: "Jembatan rapuh berderit, tapi kalian lewat dengan selamat.", bobot: 5, koin: 2, relik: 0, visual: "jebakan" },
+  { teks: "Catatan tua menceritakan dungeon ini dulunya sebuah kebun.", bobot: 4, koin: 1, relik: 0, visual: "kosong" },
+  { teks: "Golem tidur bangkit sebentar, lalu tidur lagi.", bobot: 3, koin: 5, relik: 0, visual: "monster", warna: "#8a7f6a", besar: true },
+  { teks: "Altar cahaya memulihkan semua tenaga timmu.", bobot: 2, koin: 0, relik: 0, visual: "altar" },
+  { teks: "Teman mimpi lain menyapa dan meninggalkan pesan kecil.", bobot: 2, koin: 2, relik: 0, visual: "kabut" },
+  { teks: "Ruang harta tersembunyi di balik tirai kabut.", bobot: 2, koin: 6, relik: 1, visual: "peti" },
+  { teks: "Pahlawanmu melihat dirinya sendiri menari di bawah bulan.", bobot: 1, koin: 3, relik: 0, visual: "kabut" },
 ];
 
 // Boost hanya mengubah hasil malam. Tidak mengubah lama tidur, jadi tidak bisa dipakai untuk curang.
 const BOOST = {
-  teh: { nama: "Teh kamomil", efek: "Dua kejadian tambahan malam ini (maks. 10)." },
+  teh: { nama: "Teh kamomil", efek: "Kejadian datang lebih sering: tiap 40 menit, bukan 45." },
   lilin: { nama: "Lilin lavender", efek: "Peluang Dream Meadow naik menjadi 40%." },
   bantal: { nama: "Bantal awan", efek: "Satu relik tambahan saat bangun." },
 };
@@ -66,11 +69,15 @@ const PEMBUKA_OTOMATIS =
   "Kamu tertidur sampai batas malam. Tim pulang sendiri dan membawa ceritanya.";
 const TEKS_DREAM_MEADOW =
   "Dream Meadow terbuka. Padang bunga berkilau, dan kupu-kupu biru menyambutmu.";
+const TEKS_AWAL_DUNGEON = "Tim memasuki dungeon. Sesuatu akan muncul di tengah jalan.";
 
 const el = {
+  layarAtas: document.getElementById("layar-atas"),
   kamar: document.getElementById("kamar"),
   gultom: document.getElementById("gultom"),
   gambarGultom: document.getElementById("gambar-gultom"),
+  panggung: document.getElementById("panggung"),
+  caption: document.getElementById("caption"),
   gelembung: document.getElementById("gelembung"),
   hud: document.getElementById("hud"),
   koin: document.getElementById("koin"),
@@ -88,6 +95,7 @@ let tabAktif = "inventori";
 let boostDipilih = null;
 let tipIndex = 0;
 let timerGelembung = null;
+let dungeonTampil = 0;
 
 // ---------- penyimpanan ----------
 
@@ -150,30 +158,65 @@ function jamTidur(ms) {
 // ---------- tahap tidur ----------
 
 function tahapTidur(jam) {
-  if (jam >= TIDUR_PENUH_JAM) {
-    return { label: "Tidur penuh", pesan: "Pahlawanmu tidur sampai tuntas. Dream Meadow mungkin menunggu." };
+  if (jam >= TIDUR_PENUH_JAM) return "Tidur penuh";
+  if (jam >= MIN_BANGUN_JAM) return "Tidur nyenyak";
+  if (jam >= 1) return "Tidur ringan";
+  return "Baru terlelap";
+}
+
+// ---------- jadwal kejadian ----------
+
+// Kejadian tidak berulang dalam satu malam, sampai semuanya sudah pernah muncul.
+function pilihKejadian(n) {
+  const hasil = [];
+  for (let i = 0; i < n; i++) {
+    const semua = kejadian.map((_, id) => id);
+    const belum = semua.filter((id) => !hasil.includes(id));
+    const kandidat = belum.length ? belum : semua;
+    const total = kandidat.reduce((a, id) => a + kejadian[id].bobot, 0);
+    let r = Math.random() * total;
+    let pilihan = kandidat[0];
+    for (const id of kandidat) {
+      r -= kejadian[id].bobot;
+      if (r < 0) {
+        pilihan = id;
+        break;
+      }
+    }
+    hasil.push(pilihan);
   }
-  if (jam >= MIN_BANGUN_JAM) {
-    return { label: "Tidur nyenyak", pesan: "Pahlawanmu sudah bisa bangun. Tidur lebih lama membuka peluang Dream Meadow." };
+  return hasil;
+}
+
+// Jadwal dibuat saat tidur dimulai. Kejadian muncul sesuai waktu tidur.
+function buatJadwal(boost) {
+  const menit = boost === "teh" ? MENIT_KEJADIAN_TEH : MENIT_KEJADIAN;
+  const jeda = (menit / 60) * JAM_MS;
+  return pilihKejadian(MAKS_KEJADIAN).map((id, i) => ({ at: Math.round((i + 1) * jeda), id }));
+}
+
+function kejadianTerlihat(ms) {
+  if (!s.malam || !Array.isArray(s.malam.jadwal)) return [];
+  return s.malam.jadwal.filter((e) => e.at <= ms);
+}
+
+function pastikanJadwal() {
+  if (s.malam && !Array.isArray(s.malam.jadwal)) {
+    s.malam.jadwal = buatJadwal(s.boostAktif);
+    simpan();
   }
-  if (jam >= 1) {
-    return { label: "Tidur ringan", pesan: "Tim sudah berjalan di dungeon. Biarkan mereka bekerja lebih lama." };
-  }
-  return { label: "Baru terlelap", pesan: "Pahlawanmu mulai memejamkan mata." };
 }
 
 // ---------- aksi tidur ----------
 
 function mulaiTidur(boost = null) {
   if (s.malam || s.tanggalMalam === hariIni()) return;
-  if (boost && (s.inventori[boost] || 0) > 0) {
-    s.inventori[boost] -= 1;
-    s.boostAktif = boost;
-  } else {
-    s.boostAktif = null;
-  }
-  s.malam = { mulai: Date.now() };
+  const pakai = boost && (s.inventori[boost] || 0) > 0 ? boost : null;
+  if (pakai) s.inventori[pakai] -= 1;
+  s.boostAktif = pakai;
+  s.malam = { mulai: Date.now(), jadwal: buatJadwal(pakai) };
   s.tanggalMalam = hariIni();
+  dungeonTampil = 0;
   simpan();
   render();
 }
@@ -198,8 +241,11 @@ function sudahBangun() {
 }
 
 function selesaikanMalam(otomatis) {
-  const jam = Math.min(jamTidur(durasiMalamMs()), MAKS_MALAM_JAM);
-  const hasil = buatJurnal(jam, otomatis, s.boostAktif);
+  const ms = Math.min(durasiMalamMs(), MAKS_MALAM_JAM * JAM_MS);
+  const jam = jamTidur(ms);
+  // Hanya kejadian yang sudah sempat terjadi sebelum bangun yang masuk jurnal.
+  const terlihat = kejadianTerlihat(ms).map((e) => kejadian[e.id]);
+  const hasil = buatJurnal(jam, otomatis, s.boostAktif, terlihat);
 
   // Streak naik jika jurnal kemarin ada, kalau tidak mulai lagi dari 1.
   s.streak = s.tanggalJurnal === hariKemarin() ? s.streak + 1 : 1;
@@ -218,51 +264,22 @@ function selesaikanMalam(otomatis) {
 }
 
 function cekMalamOtomatis() {
-  if (s.malam && jamTidur(durasiMalamMs()) >= MAKS_MALAM_JAM) {
+  if (s.malam && durasiMalamMs() >= MAKS_MALAM_JAM * JAM_MS) {
     selesaikanMalam(true);
   }
 }
 
-// ---------- kejadian dan jurnal ----------
+// ---------- jurnal ----------
 
 function pilih(daftar) {
   return daftar[Math.floor(Math.random() * daftar.length)];
 }
 
-// Kejadian tidak berulang dalam satu malam, sampai semuanya sudah pernah muncul.
-function pilihKejadian(n) {
-  const pool = kejadian.map((k, id) => ({ ...k, id }));
-  const hasil = [];
-  for (let i = 0; i < n; i++) {
-    const belumMuncul = pool.filter((p) => !hasil.some((h) => h.id === p.id));
-    const kandidat = belumMuncul.length ? belumMuncul : pool;
-    const total = kandidat.reduce((a, k) => a + k.bobot, 0);
-    let r = Math.random() * total;
-    let pilihan = kandidat[0];
-    for (const k of kandidat) {
-      r -= k.bobot;
-      if (r < 0) {
-        pilihan = k;
-        break;
-      }
-    }
-    hasil.push(pilihan);
-  }
-  return hasil;
-}
-
-function buatJurnal(jam, otomatis, boost) {
+function buatJurnal(jam, otomatis, boost, events) {
   const penuh = jam >= TIDUR_PENUH_JAM;
-
-  // Satu kejadian tiap 45 menit, maksimal 10. Bangun lebih awal hanya dapat sekitar 65%.
-  let jumlah = Math.min(10, Math.floor((jam * 60) / 45));
-  if (!penuh) jumlah = Math.floor(jumlah * 0.65);
-  if (boost === "teh") jumlah = Math.min(10, jumlah + 2);
-
-  const dipilih = pilihKejadian(jumlah);
-  let koin = dipilih.reduce((a, k) => a + k.koin, 0);
-  let relik = dipilih.reduce((a, k) => a + k.relik, 0);
-  const catatan = dipilih.map((k) => k.teks);
+  let koin = events.reduce((a, k) => a + k.koin, 0);
+  let relik = events.reduce((a, k) => a + k.relik, 0);
+  const catatan = events.map((k) => k.teks);
 
   // Dream Meadow hanya peluang, dan hanya untuk tidur penuh.
   const peluang = boost === "lilin" ? PELUANG_DREAM_LILIN : PELUANG_DREAM_MEADOW;
@@ -302,6 +319,42 @@ function jurnalNodes(j) {
   if (j.dream) nodes.push(paragraf(TEKS_DREAM_MEADOW, "dream"));
   nodes.push(paragraf(j.penutup, "penutup"));
   return nodes;
+}
+
+// ---------- dungeon ----------
+
+function buatSprite(k) {
+  const sp = document.createElement("div");
+  sp.className = `sprite ${k.visual}${k.besar ? " besar" : ""}`;
+  if (k.warna) sp.style.setProperty("--warna", k.warna);
+  if (k.visual === "monster" || k.visual === "kabut") {
+    const kiri = document.createElement("span");
+    kiri.className = "mata kiri";
+    const kanan = document.createElement("span");
+    kanan.className = "mata kanan";
+    sp.append(kiri, kanan);
+  }
+  return sp;
+}
+
+function tampilkanKejadian(k) {
+  el.panggung.replaceChildren(buatSprite(k));
+  el.caption.textContent = k.teks;
+  el.caption.classList.remove("masuk");
+  void el.caption.offsetWidth;
+  el.caption.classList.add("masuk");
+}
+
+// Hanya kejadian terakhir yang tampil, supaya tidak menumpuk saat halaman baru dibuka.
+function updateDungeon() {
+  if (!s.malam) return;
+  const ms = Math.min(durasiMalamMs(), MAKS_MALAM_JAM * JAM_MS);
+  const terlihat = kejadianTerlihat(ms);
+  if (terlihat.length < dungeonTampil) dungeonTampil = terlihat.length;
+  if (terlihat.length > dungeonTampil) {
+    tampilkanKejadian(kejadian[terlihat[terlihat.length - 1].id]);
+    dungeonTampil = terlihat.length;
+  }
 }
 
 // ---------- elemen dasar ----------
@@ -460,6 +513,15 @@ function renderKamar() {
   if (s.malam) keadaan = "tidur";
   else if (s.tanggalJurnal === hariIni() && s.jurnal) keadaan = "pagi";
   el.kamar.dataset.keadaan = keadaan;
+  el.layarAtas.dataset.mode = s.malam ? "dungeon" : "kamar";
+
+  if (s.malam) {
+    if (!el.caption.textContent) el.caption.textContent = TEKS_AWAL_DUNGEON;
+  } else {
+    dungeonTampil = 0;
+    el.panggung.replaceChildren();
+    el.caption.textContent = "";
+  }
 
   const sumber = keadaan === "tidur" ? GAMBAR_GULTOM.tidur : GAMBAR_GULTOM.rebahan;
   if (el.gambarGultom.getAttribute("src") !== sumber) {
@@ -474,11 +536,11 @@ function renderHud() {
   if (s.malam) {
     const ms = durasiMalamMs();
     const jam = jamTidur(ms);
-    const tahap = tahapTidur(jam);
+    const ditemui = kejadianTerlihat(Math.min(ms, MAKS_MALAM_JAM * JAM_MS)).length;
 
     el.hud.append(
-      paragraf(tahap.label, "tahap"),
-      paragraf(`Sudah tidur ${jam.toFixed(1)} jam. ${tahap.pesan}`, "kecil"),
+      paragraf(tahapTidur(jam), "tahap"),
+      paragraf(`Sudah tidur ${jam.toFixed(1)} jam · ${ditemui} dari ${MAKS_KEJADIAN} kejadian`, "kecil"),
       bilahKemajuan(Math.min(100, (jam / TIDUR_PENUH_JAM) * 100))
     );
 
@@ -490,7 +552,7 @@ function renderHud() {
 
     if (ms < JEDA_BATAL_MS) {
       const sisa = Math.ceil((JEDA_BATAL_MS - ms) / 1000);
-      el.hud.append(paragraf(`Belum siap tidur? Kamu masih bisa membatalkan selama ${sisa} detik.`, "kecil"));
+      el.hud.append(paragraf(`Belum siap tidur? Batalkan selama ${sisa} detik.`, "kecil"));
     }
     return;
   }
@@ -610,12 +672,17 @@ document.querySelectorAll("[data-aksi]").forEach((b) =>
 
 // ---------- mulai ----------
 
+pastikanJadwal();
 cekMalamOtomatis();
 render();
 
+// Setiap detik: cek malam otomatis, tampilkan kejadian yang sudah waktunya.
+let detak = 0;
 setInterval(() => {
-  if (s.malam) {
-    cekMalamOtomatis();
-    render();
-  }
-}, 15000);
+  if (!s.malam) return;
+  cekMalamOtomatis();
+  if (!s.malam) return;
+  updateDungeon();
+  detak += 1;
+  if (detak % 5 === 0) renderHud();
+}, 1000);

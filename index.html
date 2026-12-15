@@ -5,12 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#120d26">
   <title>Night Stoner: Dream Dungeon</title>
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
   <div class="konsol">
 
-    <section class="layar-atas" aria-label="Kamar pemain">
+    <section class="layar-atas" id="layar-atas" data-mode="kamar" aria-label="Layar utama">
       <div class="kamar" id="kamar" data-keadaan="menunggu">
         <div class="jendela" aria-hidden="true"><span class="bulan"></span></div>
         <div class="lampu" aria-hidden="true"></div>
@@ -35,6 +35,20 @@
           <img id="gambar-gultom" alt="" hidden>
         </button>
       </div>
+
+      <section class="dungeon" aria-label="Dungeon mimpi">
+        <div class="dinding" aria-hidden="true"></div>
+        <div class="lantai" aria-hidden="true"></div>
+        <div class="obor kiri" aria-hidden="true"></div>
+        <div class="obor kanan" aria-hidden="true"></div>
+        <div class="panggung" id="panggung" aria-hidden="true"></div>
+        <div class="tim" aria-hidden="true">
+          <span class="pahlawan p1"></span>
+          <span class="pahlawan p2"></span>
+          <span class="pahlawan p3"></span>
+        </div>
+        <p class="caption" id="caption" aria-live="polite"></p>
+      </section>
 
       <div class="gelembung" id="gelembung" role="status" aria-live="polite" hidden></div>
       <div class="hud" id="hud"></div>
@@ -65,6 +79,6 @@
 
   </div>
 
-  <script src="game.js"></script>
+  <script src="game.js?v=5"></script>
 </body>
 </html>

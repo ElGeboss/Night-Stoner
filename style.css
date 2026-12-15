@@ -557,3 +557,241 @@ button.sekunder { background: transparent; color: var(--teks); border-color: var
   .gultom.datang, .gelembung, .jurnal, .isi { animation: none; transition: none; }
   .kamar::before, .kamar::after, .lampu { transition: none; }
 }
+
+/* ---------- v5: dungeon mimpi ---------- */
+
+.dungeon {
+  position: absolute;
+  inset: 0;
+  display: none;
+  overflow: hidden;
+  background: linear-gradient(180deg, #0f0a1f 0%, #1b1333 60%, #120d26 100%);
+}
+
+.layar-atas[data-mode="dungeon"] .dungeon { display: block; }
+.layar-atas[data-mode="dungeon"] .kamar { display: none; }
+
+.dungeon .dinding {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 56%;
+  background: repeating-linear-gradient(90deg, #2a2140 0 36px, #231b37 36px 38px);
+}
+
+.dungeon .lantai {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 44%;
+  background: linear-gradient(180deg, #2c2347, #17112c);
+  border-top: 2px solid rgba(127, 227, 208, 0.22);
+}
+
+.obor {
+  position: absolute;
+  top: 12%;
+  width: 14px;
+  height: 34px;
+  border-radius: 6px 6px 3px 3px;
+  background: #5c4636;
+}
+
+.obor::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: -24px;
+  width: 22px;
+  height: 22px;
+  transform: translateX(-50%);
+  border-radius: 50% 50% 40% 40%;
+  background: radial-gradient(circle at 50% 70%, #fff3b0, #ffb14a 60%, rgba(255, 120, 40, 0) 70%);
+  animation: nyala 1.4s ease-in-out infinite;
+}
+
+.obor.kiri { left: 10%; }
+.obor.kanan { right: 10%; }
+
+@keyframes nyala {
+  0%, 100% { transform: translateX(-50%) scale(1); }
+  50% { transform: translateX(-50%) scale(1.15) translateY(-2px); }
+}
+
+/* panggung: tempat monster dan benda muncul */
+.panggung {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 8%;
+  bottom: 46%;
+}
+
+.sprite {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 90px;
+  height: 90px;
+  transform: translate(-50%, -50%);
+  animation: muncul-sprite 0.5s ease both, melayang 2.4s ease-in-out 0.5s infinite;
+}
+
+.sprite.monster {
+  border-radius: 46% 46% 40% 40%;
+  background: var(--warna, #8a8aa0);
+  box-shadow: inset -10px -10px 0 rgba(0, 0, 0, 0.18);
+}
+
+.sprite.monster.besar { width: 120px; height: 120px; }
+
+.sprite.kabut {
+  width: 110px;
+  height: 110px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(127, 227, 208, 0.85), rgba(127, 227, 208, 0) 70%);
+}
+
+.sprite .mata {
+  position: absolute;
+  top: 34%;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: inset -4px -4px 0 #1b1333;
+}
+
+.sprite .mata.kiri { left: 26%; }
+.sprite .mata.kanan { right: 26%; }
+
+.sprite.koin {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #fff3b0, #ffd166 60%, #c9a04a);
+  animation: muncul-sprite 0.5s ease both, kilau 1.6s ease-in-out 0.5s infinite;
+}
+
+.sprite.peti {
+  width: 90px;
+  height: 62px;
+  border-radius: 8px;
+  background: #7a4f2e;
+  border: 3px solid #c9a46a;
+  animation: muncul-sprite 0.5s ease both;
+}
+
+.sprite.altar {
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff7d6 0%, rgba(255, 217, 138, 0.5) 40%, rgba(255, 217, 138, 0) 70%);
+  animation: muncul-sprite 0.5s ease both, kilau 2s ease-in-out 0.5s infinite;
+}
+
+.sprite.jebakan {
+  width: 110px;
+  height: 24px;
+  border-radius: 4px;
+  background: repeating-linear-gradient(90deg, #b7b7c4 0 8px, #6c6c7a 8px 16px);
+  animation: muncul-sprite 0.5s ease both;
+}
+
+.sprite.kosong { display: none; }
+
+@keyframes muncul-sprite {
+  from { transform: translate(-50%, -50%) scale(0.2); opacity: 0; }
+  to { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+}
+
+@keyframes melayang {
+  0%, 100% { transform: translate(-50%, -50%) translateY(0); }
+  50% { transform: translate(-50%, -50%) translateY(-8px); }
+}
+
+@keyframes kilau {
+  0%, 100% { filter: brightness(1); }
+  50% { filter: brightness(1.35); }
+}
+
+/* tim pahlawan yang berjalan di dungeon */
+.tim {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 50%;
+  height: 0;
+}
+
+.pahlawan {
+  position: absolute;
+  bottom: 0;
+  width: 26px;
+  height: 44px;
+  animation: jalan 0.6s ease-in-out infinite alternate;
+}
+
+.pahlawan::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 16px;
+  height: 16px;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: #f1c9a0;
+}
+
+.pahlawan::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 16px;
+  width: 24px;
+  height: 28px;
+  transform: translateX(-50%);
+  border-radius: 8px 8px 4px 4px;
+  background: var(--baju);
+}
+
+.pahlawan.p1 { left: 34%; --baju: #7fe3d0; animation-delay: 0s; }
+.pahlawan.p2 { left: 46%; --baju: #ffd166; animation-delay: 0.2s; }
+.pahlawan.p3 { left: 58%; --baju: #c9a0ff; animation-delay: 0.4s; }
+
+@keyframes jalan {
+  from { transform: translateY(0); }
+  to { transform: translateY(-3px); }
+}
+
+.caption {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  top: 52%;
+  margin: 0;
+  text-align: center;
+  font-family: Georgia, serif;
+  font-style: italic;
+  font-size: 0.95rem;
+  line-height: 1.45;
+  color: var(--teks);
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.7);
+  z-index: 3;
+}
+
+.caption.masuk { animation: naik-pelan 0.5s ease both; }
+
+@keyframes naik-pelan {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sprite, .sprite.koin, .sprite.altar, .pahlawan, .obor::before, .caption.masuk {
+    animation: none;
+  }
+}
