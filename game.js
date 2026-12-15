@@ -1,4 +1,4 @@
-// Night Stoner: Dream Dungeon - prototipe Tahap 1
+// Night Stoner: Dream Dungeon - prototipe v4 (layout dua layar)
 // Mode uji: tambahkan ?uji di alamat. Dalam mode ini 1 menit dianggap 1 jam.
 
 const UJI = new URLSearchParams(location.search).has("uji");
@@ -8,7 +8,12 @@ const TIDUR_PENUH_JAM = 6;
 const MAKS_MALAM_JAM = 12;
 const JEDA_BATAL_MS = 2 * 60 * 1000;
 const PELUANG_DREAM_MEADOW = 0.3;
+const PELUANG_DREAM_LILIN = 0.4;
 const KUNCI_SIMPAN = "nightstoner-proto-v1";
+const GAMBAR_GULTOM = {
+  rebahan: "assets/gultom-rebahan.png",
+  tidur: "assets/gultom-tidur.png",
+};
 
 // Bobot total 102. Nanti pindah ke server bersama logika malam.
 const kejadian = [
@@ -29,12 +34,60 @@ const kejadian = [
   { teks: "Pahlawanmu melihat dirinya sendiri menari di bawah bulan.", bobot: 1, koin: 3, relik: 0 },
 ];
 
-const el = {
-  status: document.getElementById("status"),
-  aksi: document.getElementById("aksi"),
-  jurnal: document.getElementById("jurnal"),
-  koin: document.getElementById("koin"),
+// Boost hanya mengubah hasil malam. Tidak mengubah lama tidur, jadi tidak bisa dipakai untuk curang.
+const BOOST = {
+  teh: { nama: "Teh kamomil", efek: "Dua kejadian tambahan malam ini (maks. 10)." },
+  lilin: { nama: "Lilin lavender", efek: "Peluang Dream Meadow naik menjadi 40%." },
+  bantal: { nama: "Bantal awan", efek: "Satu relik tambahan saat bangun." },
 };
+const STOK_AWAL = { teh: 2, lilin: 1, bantal: 1 };
+const OUTFIT = ["Piyama", "Jaket santai", "Kaos malam"];
+
+const TIPS_GULTOM = [
+  "Matikan layar HP sekitar 30 menit sebelum tidur. Cahaya biru membuat otak merasa masih siang.",
+  "Redupkan lampu kamar dan turunkan kecerahan layar. Suasana gelap membantu tubuh bersiap.",
+  "Coba napas 4-7-8: tarik napas 4 hitungan, tahan 7, lalu buang perlahan 8. Ulangi 3 kali.",
+  "Kurangi kopi dan teh berkafein setelah sore. Efeknya bisa bertahan berjam-jam.",
+  "Tulis satu hal yang masih mengganjal di kepala, lalu tutup buku catatanmu. Pikiran jadi lebih tenang.",
+  "Ruangan yang sejuk dan tenang sering membantu. Buka sedikit jendela atau pakai kipas dengan putaran pelan.",
+];
+const CATATAN_DOKTER =
+  "Kalau sulit tidur hampir setiap malam selama berminggu-minggu, sebaiknya bicarakan dengan dokter.";
+
+const PEMBUKA_PENUH = [
+  "Kamu tidur sampai tuntas. Tim menjelajah dungeon tanpa henti.",
+  "Malam yang nyenyak. Dungeon terasa lebih ramah dari biasanya.",
+];
+const PEMBUKA_SEBAGIAN = [
+  "Kamu bangun setelah tidur yang cukup. Tim baru separuh jalan.",
+  "Kamu terbangun lebih awal. Sebagian malam sudah dijalani tim.",
+];
+const PEMBUKA_OTOMATIS =
+  "Kamu tertidur sampai batas malam. Tim pulang sendiri dan membawa ceritanya.";
+const TEKS_DREAM_MEADOW =
+  "Dream Meadow terbuka. Padang bunga berkilau, dan kupu-kupu biru menyambutmu.";
+
+const el = {
+  kamar: document.getElementById("kamar"),
+  gultom: document.getElementById("gultom"),
+  gambarGultom: document.getElementById("gambar-gultom"),
+  gelembung: document.getElementById("gelembung"),
+  hud: document.getElementById("hud"),
+  koin: document.getElementById("koin"),
+  panel: document.getElementById("isi-panel"),
+  tab: document.querySelectorAll(".tab button"),
+  lembar: document.getElementById("lembar"),
+  lembarJudul: document.getElementById("lembar-judul"),
+  lembarIsi: document.getElementById("lembar-isi"),
+  tutupLembar: document.getElementById("tutup-lembar"),
+};
+
+// ---------- keadaan tampilan (tidak disimpan) ----------
+
+let tabAktif = "inventori";
+let boostDipilih = null;
+let tipIndex = 0;
+let timerGelembung = null;
 
 // ---------- penyimpanan ----------
 
@@ -43,10 +96,14 @@ function kondisiAwal() {
     koin: 0,
     relik: 0,
     dreamMeadow: 0,
+    streak: 0,
     malam: null,
     tanggalMalam: null,
     jurnal: null,
     tanggalJurnal: null,
+    inventori: { ...STOK_AWAL },
+    boostAktif: null,
+    outfit: OUTFIT[0],
   };
 }
 
@@ -64,11 +121,20 @@ function simpan() {
   localStorage.setItem(KUNCI_SIMPAN, JSON.stringify(s));
 }
 
-function hariIni() {
-  const d = new Date();
+function formatTanggal(d) {
   const bulan = String(d.getMonth() + 1).padStart(2, "0");
   const tgl = String(d.getDate()).padStart(2, "0");
   return `${d.getFullYear()}-${bulan}-${tgl}`;
+}
+
+function hariIni() {
+  return formatTanggal(new Date());
+}
+
+function hariKemarin() {
+  const d = new Date();
+  d.setDate(d.getDate() - 1);
+  return formatTanggal(d);
 }
 
 // ---------- waktu ----------
@@ -81,10 +147,31 @@ function jamTidur(ms) {
   return ms / JAM_MS;
 }
 
-// ---------- aksi pemain ----------
+// ---------- tahap tidur ----------
 
-function mulaiTidur() {
+function tahapTidur(jam) {
+  if (jam >= TIDUR_PENUH_JAM) {
+    return { label: "Tidur penuh", pesan: "Pahlawanmu tidur sampai tuntas. Dream Meadow mungkin menunggu." };
+  }
+  if (jam >= MIN_BANGUN_JAM) {
+    return { label: "Tidur nyenyak", pesan: "Pahlawanmu sudah bisa bangun. Tidur lebih lama membuka peluang Dream Meadow." };
+  }
+  if (jam >= 1) {
+    return { label: "Tidur ringan", pesan: "Tim sudah berjalan di dungeon. Biarkan mereka bekerja lebih lama." };
+  }
+  return { label: "Baru terlelap", pesan: "Pahlawanmu mulai memejamkan mata." };
+}
+
+// ---------- aksi tidur ----------
+
+function mulaiTidur(boost = null) {
   if (s.malam || s.tanggalMalam === hariIni()) return;
+  if (boost && (s.inventori[boost] || 0) > 0) {
+    s.inventori[boost] -= 1;
+    s.boostAktif = boost;
+  } else {
+    s.boostAktif = null;
+  }
   s.malam = { mulai: Date.now() };
   s.tanggalMalam = hariIni();
   simpan();
@@ -92,8 +179,12 @@ function mulaiTidur() {
 }
 
 function batalkan() {
-  // Salah tekan dalam jeda: malam dibatalkan dan tidak dihitung.
+  // Belum siap tidur: malam dibatalkan, tidak dihitung, dan boost dikembalikan.
   if (!s.malam || durasiMalamMs() >= JEDA_BATAL_MS) return;
+  if (s.boostAktif) {
+    s.inventori[s.boostAktif] = (s.inventori[s.boostAktif] || 0) + 1;
+    s.boostAktif = null;
+  }
   s.malam = null;
   s.tanggalMalam = null;
   simpan();
@@ -108,14 +199,19 @@ function sudahBangun() {
 
 function selesaikanMalam(otomatis) {
   const jam = Math.min(jamTidur(durasiMalamMs()), MAKS_MALAM_JAM);
-  const hasil = buatJurnal(jam, otomatis);
+  const hasil = buatJurnal(jam, otomatis, s.boostAktif);
+
+  // Streak naik jika jurnal kemarin ada, kalau tidak mulai lagi dari 1.
+  s.streak = s.tanggalJurnal === hariKemarin() ? s.streak + 1 : 1;
 
   s.koin += hasil.koin;
   s.relik += hasil.relik;
   if (hasil.dreamMeadow) s.dreamMeadow += 1;
-  s.jurnal = hasil.baris;
+
+  s.jurnal = hasil.jurnal;
   s.tanggalJurnal = hariIni();
   s.malam = null;
+  s.boostAktif = null;
 
   simpan();
   render();
@@ -129,52 +225,86 @@ function cekMalamOtomatis() {
 
 // ---------- kejadian dan jurnal ----------
 
-function acakKejadian() {
-  const total = kejadian.reduce((a, k) => a + k.bobot, 0);
-  let r = Math.random() * total;
-  for (const k of kejadian) {
-    r -= k.bobot;
-    if (r < 0) return k;
-  }
-  return kejadian[0];
+function pilih(daftar) {
+  return daftar[Math.floor(Math.random() * daftar.length)];
 }
 
-function buatJurnal(jam, otomatis) {
+// Kejadian tidak berulang dalam satu malam, sampai semuanya sudah pernah muncul.
+function pilihKejadian(n) {
+  const pool = kejadian.map((k, id) => ({ ...k, id }));
+  const hasil = [];
+  for (let i = 0; i < n; i++) {
+    const belumMuncul = pool.filter((p) => !hasil.some((h) => h.id === p.id));
+    const kandidat = belumMuncul.length ? belumMuncul : pool;
+    const total = kandidat.reduce((a, k) => a + k.bobot, 0);
+    let r = Math.random() * total;
+    let pilihan = kandidat[0];
+    for (const k of kandidat) {
+      r -= k.bobot;
+      if (r < 0) {
+        pilihan = k;
+        break;
+      }
+    }
+    hasil.push(pilihan);
+  }
+  return hasil;
+}
+
+function buatJurnal(jam, otomatis, boost) {
   const penuh = jam >= TIDUR_PENUH_JAM;
 
   // Satu kejadian tiap 45 menit, maksimal 10. Bangun lebih awal hanya dapat sekitar 65%.
   let jumlah = Math.min(10, Math.floor((jam * 60) / 45));
   if (!penuh) jumlah = Math.floor(jumlah * 0.65);
+  if (boost === "teh") jumlah = Math.min(10, jumlah + 2);
 
-  const baris = [];
-  if (otomatis) {
-    baris.push("Kamu tidak sempat bangun. Tim pulang sendiri dan menceritakan malamnya.");
-  } else if (penuh) {
-    baris.push("Malam yang nyenyak. Tim menjelajah sampai ujung dungeon.");
-  } else {
-    baris.push("Kamu bangun lebih awal. Tim baru separuh jalan ketika kamu terbangun.");
-  }
-
-  let koin = 0;
-  let relik = 0;
-  for (let i = 0; i < jumlah; i++) {
-    const k = acakKejadian();
-    baris.push(k.teks);
-    koin += k.koin;
-    relik += k.relik;
-  }
+  const dipilih = pilihKejadian(jumlah);
+  let koin = dipilih.reduce((a, k) => a + k.koin, 0);
+  let relik = dipilih.reduce((a, k) => a + k.relik, 0);
+  const catatan = dipilih.map((k) => k.teks);
 
   // Dream Meadow hanya peluang, dan hanya untuk tidur penuh.
-  const dreamMeadow = penuh && Math.random() < PELUANG_DREAM_MEADOW;
-  if (dreamMeadow) {
-    baris.push("Dream Meadow terbuka! Padang bunga berkilau dan kupu-kupu biru menyambutmu.");
-    relik += 1;
-  }
+  const peluang = boost === "lilin" ? PELUANG_DREAM_LILIN : PELUANG_DREAM_MEADOW;
+  const dreamMeadow = penuh && Math.random() < peluang;
+  if (dreamMeadow) relik += 1;
+  if (boost === "bantal") relik += 1;
 
-  return { baris, koin, relik, dreamMeadow };
+  const pembuka = otomatis ? PEMBUKA_OTOMATIS : penuh ? pilih(PEMBUKA_PENUH) : pilih(PEMBUKA_SEBAGIAN);
+  const catatanBoost = boost ? ` Boost: ${BOOST[boost].nama}.` : "";
+  const penutup = `Malam ini: ${koin} koin${relik ? `, ${relik} relik` : ""}.${catatanBoost}`;
+
+  return {
+    koin,
+    relik,
+    dreamMeadow,
+    jurnal: { pembuka, catatan, dream: dreamMeadow, penutup },
+  };
 }
 
-// ---------- tampilan ----------
+function jurnalNodes(j) {
+  const sumber = s.tanggalJurnal || hariIni();
+  const tgl = new Date(`${sumber}T00:00:00`).toLocaleDateString("id-ID", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+  });
+  const nodes = [paragraf(tgl, "tanggal"), paragraf(`Hari ke-${s.streak} berturut-turut`, "hari")];
+
+  // Data lama (versi sebelumnya) berbentuk daftar teks biasa.
+  if (Array.isArray(j)) {
+    j.forEach((t) => nodes.push(paragraf(t)));
+    return nodes;
+  }
+
+  nodes.push(paragraf(j.pembuka, "pembuka"));
+  j.catatan.forEach((t) => nodes.push(paragraf(t, "catatan")));
+  if (j.dream) nodes.push(paragraf(TEKS_DREAM_MEADOW, "dream"));
+  nodes.push(paragraf(j.penutup, "penutup"));
+  return nodes;
+}
+
+// ---------- elemen dasar ----------
 
 function buatTombol(teks, aksi, kelas, nonaktif) {
   const b = document.createElement("button");
@@ -192,58 +322,291 @@ function paragraf(teks, kelas) {
   return p;
 }
 
-function render() {
-  el.status.replaceChildren();
-  el.aksi.replaceChildren();
-  el.jurnal.replaceChildren();
-  el.jurnal.hidden = true;
+function bilahKemajuan(persen) {
+  const wadah = document.createElement("div");
+  wadah.className = "bilah";
+  wadah.setAttribute("role", "progressbar");
+  wadah.setAttribute("aria-valuemin", "0");
+  wadah.setAttribute("aria-valuemax", "100");
+  wadah.setAttribute("aria-valuenow", String(Math.round(persen)));
+  const isi = document.createElement("div");
+  isi.className = "isi";
+  isi.style.width = `${persen}%`;
+  wadah.append(isi);
+  return wadah;
+}
 
-  el.koin.textContent =
-    `Koin ${s.koin} · Relik ${s.relik} · Dream Meadow ${s.dreamMeadow}` +
-    (UJI ? " · mode uji" : "");
+// ---------- lembar (menu di layar bawah) ----------
+
+function bukaLembar(judul, nodes) {
+  el.lembarJudul.textContent = judul;
+  el.lembarIsi.replaceChildren(...nodes);
+  el.lembar.hidden = false;
+}
+
+function tutupLembar() {
+  el.lembar.hidden = true;
+  el.lembarIsi.replaceChildren();
+}
+
+function buatOpsi(id, judul, efek, nonaktif, terpilih) {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.className = "opsi" + (terpilih ? " terpilih" : "");
+  b.disabled = Boolean(nonaktif);
+  b.append(judul);
+  const kecil = document.createElement("small");
+  kecil.textContent = efek;
+  b.append(kecil);
+  b.addEventListener("click", () => {
+    boostDipilih = id;
+    b.parentElement.querySelectorAll(".opsi").forEach((x) => x.classList.toggle("terpilih", x === b));
+  });
+  return b;
+}
+
+function bukaKasur() {
+  if (s.malam) return;
+  if (s.tanggalMalam === hariIni()) {
+    bukaLembar("Kasur", [paragraf("Malam hari ini sudah dipakai. Sampai besok.")]);
+    return;
+  }
+
+  boostDipilih = null;
+  const daftar = document.createElement("div");
+  daftar.className = "pilihan";
+  daftar.append(buatOpsi(null, "Tanpa boost", "Malam biasa, tanpa tambahan.", false, true));
+  for (const id of Object.keys(BOOST)) {
+    const jml = s.inventori[id] || 0;
+    daftar.append(buatOpsi(id, `${BOOST[id].nama} (${jml})`, BOOST[id].efek, jml === 0, false));
+  }
+
+  const aksi = document.createElement("div");
+  aksi.className = "aksi-lembar";
+  aksi.append(
+    buatTombol("Belum bisa tidur?", () => {
+      tutupLembar();
+      datangiGultom();
+    }, "sekunder", false),
+    buatTombol("Mulai tidur", () => {
+      const pilihan = boostDipilih;
+      tutupLembar();
+      mulaiTidur(pilihan);
+    }, "utama", false)
+  );
+
+  bukaLembar("Bersiap tidur", [
+    paragraf("Pilih satu boost untuk malam ini, atau tidur tanpa boost. Boost tidak mengubah lama tidur.", "kecil"),
+    daftar,
+    paragraf(`Tidur penuh ${TIDUR_PENUH_JAM} jam membuka peluang Dream Meadow.`, "kecil"),
+    aksi,
+  ]);
+}
+
+function bukaKomputer() {
+  bukaLembar("Komputer", [
+    paragraf("Mini game sedang disiapkan. Untuk sekarang, komputer ini tempat santai sebelum tidur."),
+  ]);
+}
+
+function bukaLemari() {
+  const daftar = document.createElement("div");
+  daftar.className = "pilihan";
+  for (const o of OUTFIT) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "opsi" + (o === s.outfit ? " terpilih" : "");
+    b.textContent = o;
+    b.addEventListener("click", () => {
+      s.outfit = o;
+      simpan();
+      renderPanel();
+      bukaLemari();
+    });
+    daftar.append(b);
+  }
+  bukaLembar("Lemari", [paragraf(`Pakaian sekarang: ${s.outfit}`, "kecil"), daftar]);
+}
+
+// ---------- Gultom ----------
+
+function datangiGultom() {
+  el.gultom.classList.remove("datang");
+  void el.gultom.offsetWidth;
+  el.gultom.classList.add("datang");
+
+  const tip = TIPS_GULTOM[tipIndex % TIPS_GULTOM.length];
+  tipIndex += 1;
+
+  el.gelembung.replaceChildren(paragraf("Gultom", "nama"), paragraf(tip), paragraf(CATATAN_DOKTER, "kecil"));
+  el.gelembung.hidden = false;
+  clearTimeout(timerGelembung);
+  timerGelembung = setTimeout(() => {
+    el.gelembung.hidden = true;
+  }, 16000);
+}
+
+// ---------- render ----------
+
+function aksiTitik(aksi) {
+  if (aksi === "kasur") bukaKasur();
+  else if (aksi === "komputer") bukaKomputer();
+  else if (aksi === "lemari") bukaLemari();
+  else if (aksi === "gultom") datangiGultom();
+}
+
+function renderKamar() {
+  let keadaan = "menunggu";
+  if (s.malam) keadaan = "tidur";
+  else if (s.tanggalJurnal === hariIni() && s.jurnal) keadaan = "pagi";
+  el.kamar.dataset.keadaan = keadaan;
+
+  const sumber = keadaan === "tidur" ? GAMBAR_GULTOM.tidur : GAMBAR_GULTOM.rebahan;
+  if (el.gambarGultom.getAttribute("src") !== sumber) {
+    el.gambarGultom.hidden = false;
+    el.gambarGultom.src = sumber;
+  }
+}
+
+function renderHud() {
+  el.hud.replaceChildren();
 
   if (s.malam) {
     const ms = durasiMalamMs();
     const jam = jamTidur(ms);
+    const tahap = tahapTidur(jam);
 
-    el.status.append(
-      paragraf("Pahlawanmu sedang bermimpi", "judul"),
-      paragraf(`Sudah tidur ${jam.toFixed(1)} jam.`)
+    el.hud.append(
+      paragraf(tahap.label, "tahap"),
+      paragraf(`Sudah tidur ${jam.toFixed(1)} jam. ${tahap.pesan}`, "kecil"),
+      bilahKemajuan(Math.min(100, (jam / TIDUR_PENUH_JAM) * 100))
     );
+
+    const baris = document.createElement("div");
+    baris.className = "baris-tombol";
+    if (ms < JEDA_BATAL_MS) baris.append(buatTombol("Batalkan", batalkan, "sekunder", false));
+    baris.append(buatTombol("Sudah Bangun", sudahBangun, "utama", jam < MIN_BANGUN_JAM));
+    el.hud.append(baris);
 
     if (ms < JEDA_BATAL_MS) {
       const sisa = Math.ceil((JEDA_BATAL_MS - ms) / 1000);
-      el.status.append(paragraf(`Salah tekan? Kamu bisa batalkan dalam ${sisa} detik.`, "kecil"));
-      el.aksi.append(buatTombol("Batalkan", batalkan, "sekunder", false));
-    }
-
-    const bisaBangun = jam >= MIN_BANGUN_JAM;
-    el.aksi.append(buatTombol("Sudah Bangun", sudahBangun, "utama", !bisaBangun));
-    if (!bisaBangun) {
-      el.status.append(paragraf(`Tombol bangun aktif setelah ${MIN_BANGUN_JAM} jam.`, "kecil"));
+      el.hud.append(paragraf(`Belum siap tidur? Kamu masih bisa membatalkan selama ${sisa} detik.`, "kecil"));
     }
     return;
   }
 
   if (s.tanggalJurnal === hariIni() && s.jurnal) {
-    el.jurnal.hidden = false;
-    el.jurnal.append(paragraf("Jurnal Pagi", "judul"));
-    s.jurnal.forEach((t) => el.jurnal.append(paragraf(t, "baris")));
-    el.status.append(paragraf("Selamat pagi. Sampai malam berikutnya."));
+    el.hud.append(paragraf("Pagi. Jurnal semalam sudah siap di tab Jurnal."));
     return;
   }
 
   if (s.tanggalMalam === hariIni()) {
-    el.status.append(paragraf("Malam hari ini sudah selesai. Sampai besok."));
+    el.hud.append(paragraf("Malam hari ini sudah selesai. Sampai besok."));
     return;
   }
 
-  el.status.append(
+  el.hud.append(
     paragraf("Selamat malam", "judul"),
-    paragraf("Pahlawanmu menunggu di gerbang mimpi.")
+    paragraf("Gultom sudah menunggu di kasur. Pahlawanmu menunggu di gerbang mimpi.", "kecil")
   );
-  el.aksi.append(buatTombol("Mulai Tidur", mulaiTidur, "utama", false));
+  const baris = document.createElement("div");
+  baris.className = "baris-tombol";
+  baris.append(
+    buatTombol("Belum bisa tidur?", datangiGultom, "sekunder", false),
+    buatTombol("Ke kasur", bukaKasur, "utama", false)
+  );
+  el.hud.append(baris);
 }
+
+function panelInventori() {
+  const kisi = document.createElement("div");
+  kisi.className = "kisi";
+  for (const id of Object.keys(BOOST)) {
+    const slot = document.createElement("div");
+    slot.className = "slot";
+    slot.append(
+      paragraf(BOOST[id].nama, "nama"),
+      paragraf(`Jumlah: ${s.inventori[id] || 0}`, "jumlah"),
+      paragraf(BOOST[id].efek, "efek")
+    );
+    kisi.append(slot);
+  }
+  return [paragraf("Boost untuk tidur", "judul"), kisi, paragraf("Boost dipakai dari menu kasur.", "kecil")];
+}
+
+function panelAvatar() {
+  const avatar = document.createElement("div");
+  avatar.className = "avatar-kotak";
+  avatar.textContent = "Avatar mimpi akan tampil di sini";
+
+  const kisi = document.createElement("div");
+  kisi.className = "perlengkapan";
+  for (const nama of ["Kepala", "Badan", "Tangan", "Aksesori"]) {
+    const slot = document.createElement("div");
+    slot.className = "slot";
+    slot.append(paragraf(nama, "nama"), paragraf("Kosong", "efek"));
+    kisi.append(slot);
+  }
+
+  return [
+    avatar,
+    paragraf("Perlengkapan", "judul"),
+    kisi,
+    paragraf(`Pakaian: ${s.outfit}. Ganti di lemari.`, "kecil"),
+  ];
+}
+
+function panelJurnal() {
+  if (!s.jurnal) {
+    return [paragraf("Belum ada jurnal. Bangun pagi untuk membacanya.", "kecil")];
+  }
+  const kertas = document.createElement("div");
+  kertas.className = "jurnal";
+  jurnalNodes(s.jurnal).forEach((n) => kertas.append(n));
+  return [kertas];
+}
+
+function renderPanel() {
+  el.tab.forEach((b) => b.setAttribute("aria-selected", String(b.dataset.tab === tabAktif)));
+  el.panel.replaceChildren();
+  let isi;
+  if (tabAktif === "avatar") isi = panelAvatar();
+  else if (tabAktif === "jurnal") isi = panelJurnal();
+  else isi = panelInventori();
+  el.panel.append(...isi);
+}
+
+function renderKoin() {
+  el.koin.textContent =
+    `Koin ${s.koin} · Relik ${s.relik} · Dream Meadow ${s.dreamMeadow} · Hari ke-${s.streak}` +
+    (UJI ? " · mode uji" : "");
+}
+
+function render() {
+  renderKamar();
+  renderHud();
+  renderPanel();
+  renderKoin();
+}
+
+// ---------- wiring ----------
+
+el.gambarGultom.addEventListener("error", () => {
+  el.gambarGultom.hidden = true;
+});
+el.tutupLembar.addEventListener("click", tutupLembar);
+el.gelembung.addEventListener("click", () => {
+  el.gelembung.hidden = true;
+});
+el.tab.forEach((b) =>
+  b.addEventListener("click", () => {
+    tabAktif = b.dataset.tab;
+    renderPanel();
+  })
+);
+document.querySelectorAll("[data-aksi]").forEach((b) =>
+  b.addEventListener("click", () => aksiTitik(b.dataset.aksi))
+);
 
 // ---------- mulai ----------
 

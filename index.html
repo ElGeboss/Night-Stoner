@@ -8,18 +8,62 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <main class="kartu">
-    <header>
-      <h1>Night Stoner</h1>
-      <p class="sub">Dream Dungeon</p>
-    </header>
+  <div class="konsol">
 
-    <section id="status" aria-live="polite"></section>
-    <section id="aksi" class="aksi"></section>
-    <section id="jurnal" hidden></section>
+    <section class="layar-atas" aria-label="Kamar pemain">
+      <div class="kamar" id="kamar" data-keadaan="menunggu">
+        <div class="jendela" aria-hidden="true"><span class="bulan"></span></div>
+        <div class="lampu" aria-hidden="true"></div>
+        <div class="karpet" aria-hidden="true"></div>
 
-    <footer id="koin"></footer>
-  </main>
+        <button class="titik komputer" data-aksi="komputer" aria-label="Komputer untuk mini game">
+          <span class="layar-kecil" aria-hidden="true"></span>
+          <span class="label">Komputer</span>
+        </button>
+
+        <button class="titik lemari" data-aksi="lemari" aria-label="Lemari untuk ganti pakaian">
+          <span class="label">Lemari</span>
+        </button>
+
+        <button class="titik kasur" data-aksi="kasur" aria-label="Kasur untuk bersiap tidur">
+          <span class="bantal" aria-hidden="true"></span>
+          <span class="label">Kasur</span>
+        </button>
+
+        <button class="titik gultom" id="gultom" data-aksi="gultom" aria-label="Gultom, anjing peliharaanmu">
+          <span class="cadangan" aria-hidden="true"></span>
+          <img id="gambar-gultom" alt="" hidden>
+        </button>
+      </div>
+
+      <div class="gelembung" id="gelembung" role="status" aria-live="polite" hidden></div>
+      <div class="hud" id="hud"></div>
+    </section>
+
+    <section class="layar-bawah" aria-label="Panel pemain">
+      <header class="baris-atas">
+        <h1>Night Stoner</h1>
+        <p class="koin" id="koin"></p>
+      </header>
+
+      <nav class="tab" aria-label="Panel">
+        <button data-tab="inventori" aria-selected="true">Inventori</button>
+        <button data-tab="avatar" aria-selected="false">Avatar</button>
+        <button data-tab="jurnal" aria-selected="false">Jurnal</button>
+      </nav>
+
+      <div class="isi-panel" id="isi-panel"></div>
+
+      <div class="lembar" id="lembar" hidden>
+        <div class="lembar-kepala">
+          <h2 id="lembar-judul"></h2>
+          <button class="tutup" id="tutup-lembar" type="button">Tutup</button>
+        </div>
+        <div class="lembar-isi" id="lembar-isi"></div>
+      </div>
+    </section>
+
+  </div>
 
   <script src="game.js"></script>
 </body>
